@@ -1,65 +1,154 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Bot, UserRound, Briefcase } from "lucide-react";
+
+const formSchema = z.object({
+  fullName: z.string().min(2, {
+    message: "Name must be at least 2 characters.",
+  }),
+  cnic: z.string().regex(/^\d{5}-\d{7}-\d{1}$/, {
+    message: "CNIC must be in format 12345-1234567-1",
+  }),
+  email: z.string().email({
+    message: "Please enter a valid email address.",
+  }),
+  phone: z.string().min(10, {
+    message: "Please enter a valid phone number.",
+  }),
+});
+
+export default function OnboardingPage() {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      fullName: "",
+      cnic: "",
+      email: "",
+      phone: "",
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
+    
+    try {
+      const response = await fetch("/api/applicants", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(values),
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        router.push(`/interview/${data.applicantId}`);
+      } else {
+        console.error("Failed to register applicant", data.error);
+        alert("Failed to register. Please try again.");
+      }
+    } catch (error) {
+      console.error("Error submitting form", error);
+      alert("An error occurred. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="max-w-5xl w-full grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        
+        {/* Left Side: Branding / Info */}
+        <div className="space-y-6 p-6">
+          <div className="inline-flex items-center space-x-2 bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">
+            <Briefcase size={16} />
+            <span>Ibex Virtual Careers</span>
+          </div>
+          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">
+            Next-Generation <br className="hidden md:block"/>
+            <span className="text-blue-600">Walk-in Interviews</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-lg text-slate-600">
+            Skip the physical queue. Speak directly with our AI recruiter, demonstrate your communication skills, and fast-track your BPO career from the comfort of your home.
           </p>
+          
+          <div className="flex items-center space-x-4 text-sm text-slate-500 pt-4">
+            <div className="flex items-center space-x-1">
+              <Bot className="w-5 h-5 text-slate-400" />
+              <span>Real-time AI interaction</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <UserRound className="w-5 h-5 text-slate-400" />
+              <span>Unbiased scoring</span>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        {/* Right Side: Registration Form */}
+        <Card className="w-full shadow-lg border-0 ring-1 ring-slate-200/50">
+          <CardHeader className="space-y-1 pb-4">
+            <CardTitle className="text-2xl font-bold">Start Your Interview</CardTitle>
+            <CardDescription>
+              Enter your details below to initialize your personalized AI interview session.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              
+              <div className="space-y-2">
+                <Label htmlFor="fullName" className="text-slate-700">Full Name</Label>
+                <Input id="fullName" placeholder="John Doe" className="bg-slate-50/50" {...register("fullName")} />
+                {errors.fullName && <p className="text-sm text-red-500 font-medium">{errors.fullName.message}</p>}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="cnic" className="text-slate-700">CNIC Number</Label>
+                  <Input id="cnic" placeholder="12345-1234567-1" className="bg-slate-50/50" {...register("cnic")} />
+                  {errors.cnic && <p className="text-sm text-red-500 font-medium">{errors.cnic.message}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone" className="text-slate-700">Phone Number</Label>
+                  <Input id="phone" placeholder="0300-1234567" className="bg-slate-50/50" {...register("phone")} />
+                  {errors.phone && <p className="text-sm text-red-500 font-medium">{errors.phone.message}</p>}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-slate-700">Email Address</Label>
+                <Input id="email" type="email" placeholder="john@example.com" className="bg-slate-50/50" {...register("email")} />
+                {errors.email && <p className="text-sm text-red-500 font-medium">{errors.email.message}</p>}
+              </div>
+
+              <Button 
+                type="submit" 
+                className="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Initializing AI Session..." : "Begin Interview Now"}
+              </Button>
+              
+            </form>
+          </CardContent>
+        </Card>
+
+      </div>
     </div>
   );
 }
